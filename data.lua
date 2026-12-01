@@ -62,7 +62,7 @@ return {
     -- Sets every job can switch on for its subjob (sidebar: SUBJOB, off until you switch one on). A job that has the set
     -- of its own keeps it in its own section.
     extra_sets = { 'Precast', 'Precast_Cure', 'Cure', 'Healing', 'Enhancing', 'Stoneskin', 'Enfeebling_MND', 'Enfeebling_INT',
-                   'Nuke', 'Nuke_MB', 'Dark', 'DrainAspir', 'Ninjutsu', 'Waltz', 'Steps', 'Enmity', 'Meditate', 'TrickAttack' },
+                   'Nuke', 'Nuke_MB', 'Dark', 'DrainAspir', 'Ninjutsu', 'Waltz', 'Steps', 'Enmity', 'Meditate', 'SneakAttack', 'TrickAttack' },
 
     -- Job abilities that put a set on: { ability name, set id }
     ja_sets = {
@@ -82,7 +82,7 @@ return {
         { 'Violent Flourish', 'ViolentFlourish' },
         'Sentinel', { 'Shield Bash', 'ShieldBash' }, { 'Chivalry', 'ShieldBash' },
         'Rampart', 'Cover',
-        { 'Trick Attack', 'TrickAttack' }, 'Flee', 'Steal',
+        { 'Sneak Attack', 'SneakAttack' }, { 'Trick Attack', 'TrickAttack' }, 'Flee', 'Steal',
         { 'Provoke', 'Enmity' }, { 'Animated Flourish', 'Enmity' },   -- (/WAR, /DNC: the Enmity set when it's on)
         { 'Tomahawk', 'Tomahawk', jobs = { 'WAR' } },
         { 'Weapon Bash', 'WeaponBash', jobs = { 'DRK' } },
@@ -1168,6 +1168,10 @@ return {
                               back  = 'Cerb. Mantle +1',
                           } },
         -- Worn on top of your TP set while the Counterstance buff is active (pieces from bis.lua)
+        -- THF: DEX gear worn while Sneak Attack is up, so the next hit (a normal hit or a weaponskill's first hit) carries
+        -- the extra DEX damage (put on the moment you use Sneak Attack; the Trick Attack piece goes on top for SATA)
+        SneakAttack = { label = 'Sneak Attack (buff active)', engaged_buff = 'Sneak Attack', buff_any = true,
+                        weights = { dex = 3, critdmg = 3, acc = 0.8, att = 0.4, str = 0.3 } },
         -- THF: only the Trick Attack piece (hands), worn on top of your TP gear while Trick Attack is up
         -- (also put on the moment you use Trick Attack, and kept on engaged or not while the buff is up)
         TrickAttack = { label = 'Trick Attack (buff active)', engaged_buff = 'Trick Attack', buff_any = true, weights = { taagi = 10 } },
@@ -1341,7 +1345,7 @@ return {
         WHM = { 'Idle', 'Resting', 'Precast', 'Precast_Cure', 'Cure', 'Healing', 'NaSpells', 'Enhancing', 'Stoneskin', 'Enfeebling_MND', 'Divine', 'PDT', 'MDT', 'TP', 'WS', 'Sublimation', 'HPMax', 'SP', 'Movement', 'Berserk', 'Warcry', 'Meditate' },
         BLM = { 'Idle', 'Resting', 'Precast', 'Nuke', 'Nuke_MB', 'MagicAcc', 'Dark', 'DrainAspir', 'Enfeebling_INT', 'Enhancing', 'Stoneskin', 'PDT', 'MDT', 'SP', 'Movement', 'Berserk', 'Warcry', 'Meditate' },
         RDM = { 'Idle', 'Resting', 'Precast', 'Precast_Cure', 'Cure', 'Enhancing', 'RefreshSpell', 'Phalanx', 'Stoneskin', 'Enfeebling_MND', 'Enfeebling_INT', 'Nuke', 'Nuke_MB', 'Dark', 'DrainAspir', 'TP', 'TP_Hybrid', 'WS', 'PDT', 'MDT', 'SP', 'Movement', 'Berserk', 'Warcry', 'Meditate' },
-        THF = { 'TP', 'TP_Hybrid', 'WS', 'TrickAttack', 'Flee', 'Steal', 'TH', 'Idle', 'PDT', 'MDT', 'Preshot', 'Midshot', 'Movement', 'Berserk', 'Warcry', 'SP', 'Meditate' },
+        THF = { 'TP', 'TP_Hybrid', 'WS', 'SneakAttack', 'TrickAttack', 'Flee', 'Steal', 'TH', 'Idle', 'PDT', 'MDT', 'Preshot', 'Midshot', 'Movement', 'Berserk', 'Warcry', 'SP', 'Meditate' },
         PLD = { 'TP', 'TP_Hybrid', 'WS', 'Enmity', 'Idle', 'PDT', 'MDT', 'Precast', 'Precast_Cure', 'Cure', 'SIR',
                 'Phalanx', 'PhalanxRcv', 'Enhancing', 'Divine', 'Sentinel', 'ShieldBash', 'Rampart', 'Cover',
                 'Berserk', 'Warcry', 'Meditate', 'SP', 'Movement' },
