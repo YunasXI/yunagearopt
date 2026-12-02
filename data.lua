@@ -1441,7 +1441,7 @@ return {
         { id = 23, name = 'Dancing Edge', skill = 2, jobs = { 'THF', 'DNC' }, kind = 'physical', hits = 5, mods = { dex = 0.30, chr = 0.40 } },
         { id = 24, name = 'Shark Bite', skill = 2, jobs = { 'THF', 'DNC' }, kind = 'physical', hits = 2, mods = { dex = 0.60, agi = 0.60 } },
         { id = 25, name = 'Evisceration', skill = 2, jobs = { 'WAR', 'RDM', 'THF', 'BST', 'BRD', 'RNG', 'NIN', 'COR', 'DNC' }, kind = 'physical', hits = 5, crit = true, mods = { dex = 0.50 } },
-        { id = 30, name = 'Dagger weapon skill', skill = 2, jobs = { 'RDM', 'THF', 'BRD', 'RNG', 'NIN', 'DNC' }, kind = 'magical', hits = 1, mods = { dex = 0.28, int = 0.28 } },
+        { id = 30, name = 'Aeolian Edge', skill = 2, jobs = { 'RDM', 'THF', 'BRD', 'RNG', 'NIN', 'DNC' }, kind = 'magical', hits = 1, mods = { dex = 0.28, int = 0.28 } },
         { id = 224, name = 'Exenterator', skill = 2, jobs = { 'WAR', 'RDM', 'THF', 'BST', 'BRD', 'RNG', 'NIN', 'COR', 'DNC' }, kind = 'physical', hits = 4, mods = { agi = 0.95 } },
 
         -- Sword
