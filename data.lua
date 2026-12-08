@@ -1367,7 +1367,7 @@ return {
         SCH = { 'Idle', 'Resting', 'Precast', 'Precast_Cure', 'Cure', 'Enhancing', 'Stoneskin', 'Enfeebling_MND', 'Enfeebling_INT', 'Nuke', 'Nuke_MB', 'MagicAcc', 'Dark', 'DrainAspir', 'PDT', 'MDT', 'Sublimation', 'SP', 'Movement', 'Berserk', 'Warcry', 'Meditate' },
         GEO = { 'Idle', 'Idle_Luopan', 'Resting', 'TP', 'WS', 'Precast', 'Precast_Cure', 'Geomancy', 'Cure', 'Enhancing', 'Stoneskin',
                 'Nuke', 'Nuke_MB', 'Enfeebling_INT', 'PDT', 'MDT', 'HPMax', 'SP', 'Movement', 'Berserk', 'Warcry', 'Meditate' },
-        RUN = { 'TP', 'TP_Hybrid', 'WS', 'Enmity', 'Idle', 'PDT', 'MDT', 'Enhancing', 'RefreshSpell', 'Precast',
+        RUN = { 'TP', 'TP_Hybrid', 'WS', 'Enmity', 'Idle', 'PDT', 'MDT', 'Enhancing', 'Stoneskin', 'RefreshSpell', 'Precast',
                 'Vallation', 'Gambit', 'Pflug', 'Battuta', 'Swordplay', 'Lunge', 'Berserk', 'Warcry', 'SP', 'Movement' },
     },
 
