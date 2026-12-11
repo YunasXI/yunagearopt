@@ -1373,7 +1373,7 @@ return {
 
     -- Weapon types whose weaponskills get a set in each job's XML (skill names as in the list below).
     job_weapons = {
-        WAR = { 'Great Axe', 'Axe', 'Great Sword', 'Sword', 'Polearm' },
+        WAR = { 'Great Axe', 'Axe', 'Great Sword', 'Sword', 'Polearm', 'Staff' },
         MNK = { 'Hand-to-Hand', 'Staff' },
         WHM = { 'Club', 'Staff' },
         BLM = { 'Staff', 'Club' },
