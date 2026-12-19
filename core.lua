@@ -352,6 +352,9 @@ local function load_data()
         local has = false;
         for _, id in ipairs(list) do if id == 'TH' then has = true; end end
         if not has then table.insert(list, 'TH'); end
+        local hd = false;                                            -- (and the Doom set: the Purifying Charm while Doomed)
+        for _, id in ipairs(list) do if id == 'Doom' then hd = true; end end
+        if not hd then table.insert(list, 'Doom'); end
     end
     ui.stat_remove = {};
     for name, keys in pairs(d.stat_remove or {}) do ui.stat_remove[name:lower()] = keys; end
@@ -1138,6 +1141,9 @@ local function build_sets(job_id)
     -- Crafting: your crafting gear for the craft you pick (/crafter puts it on). The same set for every job; never exported.
     table.insert(list, { id = 'Crafting', name = 'Crafting', label = 'Crafting gear (/crafter)', kind = 'crafting',
                          base_weights = {}, caps = {}, weapons = true, crafting = true });
+    -- Fishing: its own set and picks (/fishing), so it never changes your crafting gear
+    table.insert(list, { id = 'Fishing', name = 'Fishing', label = 'Fishing gear (/fishing)', kind = 'crafting',
+                         base_weights = {}, caps = {}, weapons = true, crafting = true, craft = 'fishing' });
     for _, e in ipairs(list) do e.abbr = abbr; end
     return list;
 end
@@ -1421,7 +1427,7 @@ function actions.opt0(job_id, desc, pins, pool)
             -- Lockstyle: any piece you own that fits the slot, whatever its job or level
             if bit.band(item.slots, def.mask) ~= 0 and (desc.lockstyle or can_wear(item, job_id, lvl, pure or actions.lvl_cap ~= nil)) then
                 local c = { idx = idx, item = item, score = score_of(item.stats, w) };
-                if desc.crafting then c.score = actions.craft_score(actions.craft_now(), item.name, item.desc or '') or 0; end
+                if desc.crafting then c.score = actions.craft_score(desc.craft or actions.craft_now(), item.name, item.desc or '') or 0; end
                 if lv_tie and c.score > 0 then c.score = c.score + (tonumber(item.level) or 0) * 0.004; end
                 table.insert(all, c);
                 if c.score > 0 and not is_excluded(item.name) and not set_excluded(job_id, desc, item.name)
@@ -1998,7 +2004,7 @@ local function recompute()
     ui.desc = ui.sets[ui.set_idx];
     if ui.desc == nil then ui.result, ui.full = {}, {}; ui.dirty = false; return; end
     ui.ctx = JOBS[ui.job] .. '|' .. ui.desc.id;
-    if ui.desc.crafting then ui.ctx = 'ALL|Crafting'; end
+    if ui.desc.crafting then ui.ctx = 'ALL|' .. ui.desc.id; end
     ui.pins[ui.ctx] = ui.pins[ui.ctx] or {};
     local pv = actions.preview_level();
     local d0 = ui.desc;
@@ -4568,31 +4574,35 @@ function actions.craft_score(craft, name, desc)
     return sc;
 end
 function actions.craft_now()                                         -- the craft the set is for (picked, or the most gear)
-    if s.craft then return s.craft; end
+    if s.craft and s.craft ~= 'fishing' then return s.craft; end
     local best, best_n = nil, 0;
     for _, c in ipairs(actions.CRAFTS) do
         local n = 0;
-        for _, g in ipairs(actions.craft_pool()) do if actions.craft_score(c.key, g.name, g.desc or '') then n = n + 1; end end
+        if c.key == 'fishing' then n = -1; end                      -- (fishing has its own set: /fishing)
+        for _, g in ipairs(actions.craft_pool()) do if n >= 0 and actions.craft_score(c.key, g.name, g.desc or '') then n = n + 1; end end
         if n > best_n then best, best_n = c.key, n; end
     end
     return best or 'woodworking';
 end
-function actions.crafter(arg)
+function actions.crafter(arg, fishing)
     arg = (arg or ''):lower();
-    if arg == 'off' or (arg == '' and ui.crafter) then
-        if not ui.crafter then msg('Crafting gear is not on.'); return; end
+    local what, cmd = fishing and 'Fishing' or 'Crafting', fishing and '/fishing' or '/crafter';
+    local mine = ui.crafter and ((ui.crafter == 'fishing') == (fishing == true));
+    if arg == 'off' or (arg == '' and mine) then
+        if not ui.crafter then msg(what .. ' gear is not on.'); return; end
         ui.crafter = nil;
         actions.swaps_pause(false);
-        msg('Crafting gear OFF: your sets are back (they go on with your next action, or /ygo equip).');
+        msg(what .. ' gear OFF: your sets are back (they go on with your next action, or /ygo equip).');
         return;
     end
-    if arg ~= '' then
+    if arg ~= '' and not fishing then
         local craft = nil;
         for _, c in ipairs(actions.CRAFTS) do if c.key:sub(1, #arg) == arg then craft = c.key; break; end end
+        if craft == 'fishing' then return actions.crafter('', true); end      -- (fishing is its own set now)
         if craft == nil then
             local names = {};
-            for _, c in ipairs(actions.CRAFTS) do names[#names + 1] = c.key; end
-            msg('Usage: /crafter [' .. table.concat(names, ' | ') .. ' | off]');
+            for _, c in ipairs(actions.CRAFTS) do if c.key ~= 'fishing' then names[#names + 1] = c.key; end end
+            msg('Usage: /crafter [' .. table.concat(names, ' | ') .. ' | off]   (fishing: /fishing)');
             return;
         end
         s.craft, ui.dirty = craft, true;
@@ -4601,11 +4611,12 @@ function actions.crafter(arg)
     scan();
     local job = main_job();
     local desc = nil;
-    for _, d in ipairs(build_sets(job)) do if d.crafting then desc = d; end end
+    for _, d in ipairs(build_sets(job)) do if d.id == what then desc = d; end end
     if desc == nil then return; end
-    ui.pins['ALL|Crafting'] = ui.pins['ALL|Crafting'] or {};
-    local ok, res = pcall(optimize, job, desc, ui.pins['ALL|Crafting']);
-    if not ok or type(res) ~= 'table' then msg('Crafting gear: ' .. tostring(res)); return; end
+    local ctx = 'ALL|' .. what;
+    ui.pins[ctx] = ui.pins[ctx] or {};
+    local ok, res = pcall(optimize, job, desc, ui.pins[ctx]);
+    if not ok or type(res) ~= 'table' then msg(what .. ' gear: ' .. tostring(res)); return; end
     local cm, names, skipped = AshitaCore:GetChatManager(), {}, {};
     local cmds = {};
     for _, def in ipairs(SLOTS) do
@@ -4620,15 +4631,16 @@ function actions.crafter(arg)
         end
     end
     if #cmds == 0 then
+        if fishing then msg('No fishing gear in Inventory/Wardrobes.'); return; end
         msg('No ' .. actions.craft_now() .. ' gear in Inventory/Wardrobes. Pick a craft: /crafter <craft>, or open /ygo > CRAFTING.');
         return;
     end
     actions.swaps_pause(true);
-    ui.crafter = actions.craft_now();
+    ui.crafter = fishing and 'fishing' or actions.craft_now();
     for _, c in ipairs(cmds) do cm:QueueCommand(1, c); end
-    msg('Crafting gear ON (' .. ui.crafter .. '): ' .. table.concat(names, ', ') .. '.');
+    msg(what .. ' gear ON (' .. ui.crafter .. '): ' .. table.concat(names, ', ') .. '.');
     if #skipped > 0 then msg('  Not equipped (move to Inventory/Wardrobe first): ' .. table.concat(skipped, ', ')); end
-    msg('  Gear swaps are paused until /crafter again. Change pieces in /ygo > CRAFTING.');
+    msg('  Gear swaps are paused until ' .. cmd .. ' again. Change pieces in /ygo > CRAFTING > ' .. what .. ' gear.');
 end
 
 local function equip_current_set()
@@ -4796,7 +4808,7 @@ local CATEGORY_OF = {
     Steps = 'Abilities', Samba = 'Abilities', Jig = 'Abilities', ViolentFlourish = 'Abilities',
     SneakAttack = 'Abilities', TrickAttack = 'Abilities', Flee = 'Abilities', Steal = 'Abilities', Scavenge = 'Abilities', Sharpshot = 'Abilities', Shadowbind = 'Abilities', Barrage = 'Abilities', NaSpells = 'Magic', RefreshSpell = 'Magic',
     Lockstyle = 'Lockstyle', Leveling = 'Leveling',   -- (not sidebar categories: opened from the header)
-    Crafting = 'Crafting',
+    Crafting = 'Crafting', Fishing = 'Crafting', Doom = 'Defense & Idle',
 };
 local function category(desc)
     if desc.extra then return 'Subjob'; end                         -- (sets for your subjob: their own section)
@@ -6508,11 +6520,13 @@ function actions.craft_opts()                                       -- Crafting 
     local W = actions.avail_w();
     local list = { { key = nil, label = 'Auto' } };
     for _, c in ipairs(actions.CRAFTS) do
-        list[#list + 1] = { key = c.key, gather = c.gather, label = c.label or (c.key:sub(1, 1):upper() .. c.key:sub(2)) };
+        if c.key ~= 'fishing' then
+            list[#list + 1] = { key = c.key, gather = c.gather, label = c.label or (c.key:sub(1, 1):upper() .. c.key:sub(2)) };
+        end
     end
     local x = 0;
     for i, c in ipairs(list) do
-        local on = (s.craft == c.key);
+        local on = (s.craft == c.key) or (c.key == nil and s.craft == 'fishing');
         local bw = text_w(c.label) + actions.sc(20);
         if i > 1 then
             local row = c.gather and not list[i - 1].gather;             -- (gathering starts its own row)
@@ -6532,6 +6546,11 @@ function actions.craft_opts()                                       -- Crafting 
     imgui.TextColored(C.muted, 'Click a slot to change a piece. /crafter puts this set on (swaps pause) until /crafter again.');
 end
 function actions.calm_opts()
+    if ui.desc and ui.desc.craft == 'fishing' then
+        imgui.SetCursorPosX(imgui.GetCursorPosX() + actions.sc(8));
+        imgui.TextColored(C.muted, 'Click a slot to change a piece. /fishing puts this set on (swaps pause) until /fishing again.');
+        return;
+    end
     if ui.desc and ui.desc.crafting then return actions.craft_opts(); end
     local abbr = JOBS[ui.job];
     local x0, y0 = imgui.GetCursorScreenPos();
@@ -8408,6 +8427,7 @@ ashita.events.register('command', 'ygo_command', function(e)
     local cmd = args[1]:lower():gsub('^/+', '');
     if cmd == 'nexus' then e.blocked = true; actions.use_nexus(); return; end            -- /nexus, /crafter: typed straight
     if cmd == 'crafter' then e.blocked = true; actions.crafter(args[2]); return; end
+    if cmd == 'fishing' then e.blocked = true; actions.crafter(args[2], true); return; end
     if cmd ~= 'yunagearopt' and cmd ~= 'ygo' then return; end
     e.blocked = true;
     local sub = (args[2] or ''):lower();
@@ -8435,6 +8455,8 @@ ashita.events.register('command', 'ygo_command', function(e)
         actions.use_nexus();
     elseif sub == 'crafter' or sub == 'craft' then
         actions.crafter(args[3]);
+    elseif sub == 'fishing' or sub == 'fish' then
+        actions.crafter(args[3], true);
     elseif sub == 'exp' then
         actions.use_exp_ring(args[3]);
     elseif sub == 'lockstyle' or sub == 'ls' then

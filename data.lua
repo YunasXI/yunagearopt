@@ -1135,6 +1135,9 @@ return {
         Enmity      = { label = 'Enmity', caps = DEF, weights = { enmity = 6, hp = 0.05, dt = -2, pdt = -2, curercv = 0.3, enmloss = 1 } },
         -- Only the Treasure Hunter pieces: worn on top of TP gear with /th, every other slot keeps your TP piece
         TH          = { label = 'Treasure Hunter (only TH pieces)', weights = { th = 50 } },
+        -- Every job: the Purifying Charm goes on while you are Doomed (use it yourself: /item "Purifying Charm" <me>)
+        Doom        = { label = 'Doom (Purifying Charm)', engaged_buff = 'Doom', buff_any = true, weights = {},
+                        fixed = { neck = 'Purifying Charm' } },
         Waltz       = { label = 'Waltz potency', weights = { waltz = 10, chr = 1, vit = 1, waltzdelay = 3 } },
         -- DNC abilities (worn when you use them)
         Steps           = { label = 'Steps (accuracy)', weights = { stepacc = 3, acc = 2, stepfinish = 15, dex = 0.3 } },
