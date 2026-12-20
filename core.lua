@@ -1281,10 +1281,10 @@ end
 local function active_slots(desc, bis_only)
     local list = {};
     if desc.info or desc.dwpair then return list; end      -- an info panel / the weapon pair: no gear cards
-    if desc.crafting then                                  -- (crafting gear: no Best in Slot, no range / ammo)
+    if desc.crafting then                                  -- (crafting gear: no Best in Slot, no range / ammo but for Fishing: rod + bait)
         if bis_only then return list; end
         for _, def in ipairs(SLOTS) do
-            if not def.ranged and def.key ~= 'ammo' then table.insert(list, def); end
+            if desc.craft == 'fishing' or (not def.ranged and def.key ~= 'ammo') then table.insert(list, def); end
         end
         return list;
     end
@@ -1427,7 +1427,7 @@ function actions.opt0(job_id, desc, pins, pool)
             -- Lockstyle: any piece you own that fits the slot, whatever its job or level
             if bit.band(item.slots, def.mask) ~= 0 and (desc.lockstyle or can_wear(item, job_id, lvl, pure or actions.lvl_cap ~= nil)) then
                 local c = { idx = idx, item = item, score = score_of(item.stats, w) };
-                if desc.crafting then c.score = actions.craft_score(desc.craft or actions.craft_now(), item.name, item.desc or '') or 0; end
+                if desc.crafting then c.score = (item.skill ~= 48) and actions.craft_score(desc.craft or actions.craft_now(), item.name, item.desc or '') or 0; end   -- (rods / bait: you pick them)
                 if lv_tie and c.score > 0 then c.score = c.score + (tonumber(item.level) or 0) * 0.004; end
                 table.insert(all, c);
                 if c.score > 0 and not is_excluded(item.name) and not set_excluded(job_id, desc, item.name)
@@ -4540,7 +4540,8 @@ function actions.craft_pool()                                        -- the Craf
     for _, g in ipairs(actions.craft_owned or {}) do out[#out + 1] = g; end
     for _, g in ipairs(owned or {}) do
         local d = (g.desc or ''):lower();
-        if d:find('mining') or d:find('logging') or d:find('harvesting') or d:find('excavation') or d:find('clamming') or d:find('digging') then
+        if g.skill == 48 then out[#out + 1] = g;                      -- (fishing rods and bait, for the Fishing set)
+        elseif d:find('mining') or d:find('logging') or d:find('harvesting') or d:find('excavation') or d:find('clamming') or d:find('digging') then
             out[#out + 1] = g;
         end
     end
@@ -6548,7 +6549,7 @@ end
 function actions.calm_opts()
     if ui.desc and ui.desc.craft == 'fishing' then
         imgui.SetCursorPosX(imgui.GetCursorPosX() + actions.sc(8));
-        imgui.TextColored(C.muted, 'Click a slot to change a piece. /fishing puts this set on (swaps pause) until /fishing again.');
+        imgui.TextColored(C.muted, 'Click a slot to change a piece (Range = your rod, Ammo = your bait). /fishing puts this set on (swaps pause) until /fishing again.');
         return;
     end
     if ui.desc and ui.desc.crafting then return actions.craft_opts(); end
