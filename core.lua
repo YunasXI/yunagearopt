@@ -4313,6 +4313,13 @@ end
     return table.concat(o, '\n') .. '\n', #built;
 end
 
+-- /ygo lacfolder <name>: LuAshitacast exports go into a subfolder of your character's folder (empty = the folder itself)
+function actions.lac_sub()
+    local f = tostring(s.lac_folder or ''):gsub('[/\\]+', '\\'):gsub('^[\\%.]+', ''):gsub('[\\]+$', '');
+    if f:find('..', 1, true) or f:find(':', 1, true) then return ''; end
+    return (f ~= '') and (f .. '\\') or '';
+end
+
 local function export_lac()
     local abbr = JOBS[ui.job];
     local text, count = build_lac(ui.job);
@@ -4325,7 +4332,8 @@ local function export_lac()
     local install, backup = '', nil;
     pcall(function() install = AshitaCore:GetInstallPath(); end);
     if install ~= '' then
-        local folder = player_name() .. '_' .. player_server_id();
+        local folder = player_name() .. '_' .. player_server_id() .. '\\' .. actions.lac_sub();
+        folder = folder:gsub('[\\]+$', '');
         local dir = install:gsub('[\\/]+$', '') .. '\\config\\addons\\luashitacast\\' .. folder .. '\\';
         ensure_dir(dir);
         local ok, bak = write_export(dir, fname, text);
@@ -4361,7 +4369,7 @@ local function export_targets(kind)
         local f = name .. '_' .. abbr .. '.lua';
         table.insert(t, { base_path() .. 'lac\\', f, 'addons\\yunagearopt\\lac\\' .. f });
         if install ~= '' then
-            local folder = name .. '_' .. player_server_id();
+            local folder = (name .. '_' .. player_server_id() .. '\\' .. actions.lac_sub()):gsub('[\\]+$', '');
             table.insert(t, { install .. '\\config\\addons\\luashitacast\\' .. folder .. '\\', abbr .. '.lua',
                               'config\\addons\\luashitacast\\' .. folder .. '\\' .. abbr .. '.lua' });
         end
@@ -8576,6 +8584,16 @@ ashita.events.register('command', 'ygo_command', function(e)
         else s.roll_info = (s.roll_info == false); end
         pcall(settings.save);
         msg('COR roll numbers in chat: ' .. ((s.roll_info == false) and 'OFF' or 'ON') .. '   (/ygo rolls on | off)');
+    elseif sub == 'lacfolder' or sub == 'lacdir' then                -- /ygo lacfolder [name]: LuAshitacast exports into a subfolder
+        local f = table.concat(args, ' ', 3):gsub('^%s+', ''):gsub('%s+$', '');
+        if f:find('..', 1, true) or f:find(':', 1, true) then msg('Use a folder name inside your character folder, e.g. /ygo lacfolder ygo'); return; end
+        s.lac_folder = (f ~= '') and f or nil;
+        pcall(settings.save);
+        if s.lac_folder then
+            msg('LuAshitacast exports now go to config\\addons\\luashitacast\\<Name_ID>\\' .. actions.lac_sub() .. 'JOB.lua. /ygo lacfolder (nothing after it) = back to normal.');
+        else
+            msg('LuAshitacast exports go to config\\addons\\luashitacast\\<Name_ID>\\JOB.lua again (normal).');
+        end
     elseif sub == 'levelsync' then                                   -- /ygo levelsync on | off (level sync gear in exports)
         if args[3] == 'off' then s.level_sets = false; elseif args[3] == 'on' then s.level_sets = true; end
         pcall(settings.save);

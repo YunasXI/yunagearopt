@@ -41,6 +41,7 @@ Commands (`/ygo` or `/yunagearopt`):
 | `/crafter [craft]` | Puts on your **Crafting** set (window sidebar, CRAFTING: pick the craft, change any piece). Without a craft it uses the one picked there (Auto = the craft you have the most gear for); with one (woodworking, smithing, goldsmithing, clothcraft, leathercraft, bonecraft, alchemy, cooking, or gathering: mining, logging, harvesting, excavation, clamming, digging) it switches to it. Each craft has 5 versions with their own picks (skill-up, HQ, no HQ...): `/crafter gold 2` puts on version 2 of goldsmithing, `/crafter 3` version 3 of the craft you're on (pick and change them with the **Set 1-5** buttons in CRAFTING). Gear swaps pause until `/crafter` again |
 | `/fishing` | Puts on your **Fishing** set (window sidebar, CRAFTING > Fishing gear: change any piece). Its picks are its own, so it never changes your Crafting set. Gear swaps pause until `/fishing` again |
 | `/ygo lac` | Export the LuAshitacast profile for your main job |
+| `/ygo lacfolder [name]` | Optional: save LuAshitacast exports into a subfolder of your character folder (`config\addons\luashitacast\Name_ID\name\JOB.lua`), e.g. so your own base profile can load them. Nothing after it = back to the normal folder (the default) |
 | `/ygo gs` (or `gearswap`) | Export the GearSwap Lua for your main job |
 | `/ygo equip [set]` | Equip the current (or named) set |
 | `/ygo lockstyle` (or `ls`) | Lock your job's Lockstyle set on (also done by itself after login and every job change) |
