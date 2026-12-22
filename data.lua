@@ -12,7 +12,7 @@
                 stp da ta qa crit critdmg wsd wsacc haste dw sb dt pdt mdt tpb scb
                 fc cure curect songct songrecast songdur cmp refresh regen enmity sird move th hmp hhp waltz
                 drain enhdur enfdur mdmg mcrit mcritdmg ctp zanshin occult bdt curercv recycle bloodboon bpdelay2
-                roll rolldur rolldelay rollaoe fencer meditate berserk warcry sublimation combatskill
+                roll rolldur rolldelay rollaoe fencer meditate berserk warcry aggressor sublimation combatskill
                 snapshot rapid counter kick ma perp bpdelay bpdmg mbb
                 healing divine enhancing enfeebling elemental dark summoning ninjutsu
                 singing string wind blue geomancy handbell
@@ -66,7 +66,7 @@ return {
 
     -- Job abilities that put a set on: { ability name, set id }
     ja_sets = {
-        'Meditate', 'Berserk', 'Warcry', 'Sublimation',
+        'Meditate', 'Berserk', 'Warcry', 'Aggressor', 'Sublimation',
         'Chakra', 'Boost', 'Focus',
         'Jump', { 'High Jump', 'HighJump' }, 'Angon', { 'Ancient Circle', 'AncientCircle' },
         { 'Spirit Link', 'SpiritLink' },
@@ -1222,6 +1222,7 @@ return {
         Meditate    = { label = 'Meditate', weights = { meditate = 10 } },
         Berserk     = { label = 'Berserk', weights = { berserk = 10 } },
         Warcry      = { label = 'Warcry', weights = { warcry = 10 } },
+        Aggressor   = { label = 'Aggressor', weights = { aggressor = 10 } },
         Sublimation = { label = 'Sublimation', weights = { sublimation = 10 } },
         -- COR Random Deal: Commodore Frac +1 enhances it (short or long in-game name)
         RandomDeal  = { label = 'Random Deal', weights = {}, fixed = { body = { 'Comm. Frac +1', 'Commodore Frac +1' } } },
@@ -1343,7 +1344,7 @@ return {
     },
 
     jobs = {
-        WAR = { 'TP', 'TP_Hybrid', 'WS', 'Idle', 'PDT', 'MDT', 'Enmity', 'Movement', 'DW', 'Tomahawk', 'Berserk', 'Warcry', 'Meditate', 'MightyStrikes', 'SP' },
+        WAR = { 'TP', 'TP_Hybrid', 'WS', 'Idle', 'PDT', 'MDT', 'Enmity', 'Movement', 'DW', 'Tomahawk', 'Berserk', 'Warcry', 'Aggressor', 'Meditate', 'MightyStrikes', 'SP' },
         MNK = { 'TP_MNK', 'TP_Hybrid', 'WS', 'Idle', 'Regain', 'PDT', 'MDT', 'Waltz', 'Movement', 'Berserk', 'Warcry', 'SP', 'Counterstance', 'Chakra', 'Boost', 'Focus', 'Meditate' },
         WHM = { 'Idle', 'Resting', 'Precast', 'Precast_Cure', 'Cure', 'Healing', 'NaSpells', 'Enhancing', 'Stoneskin', 'Enfeebling_MND', 'Divine', 'PDT', 'MDT', 'TP', 'WS', 'Sublimation', 'HPMax', 'SP', 'Movement', 'Berserk', 'Warcry', 'Meditate' },
         BLM = { 'Idle', 'Resting', 'Precast', 'Nuke', 'Nuke_MB', 'MagicAcc', 'Dark', 'DrainAspir', 'Enfeebling_INT', 'Enhancing', 'Stoneskin', 'PDT', 'MDT', 'SP', 'Movement', 'Berserk', 'Warcry', 'Meditate' },

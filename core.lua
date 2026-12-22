@@ -474,7 +474,7 @@ local function parse_stats(desc)
     if stats.refresh == nil and text:find('adds "refresh" effect', 1, true) then add('refresh', 1); end
     if stats.regain == nil and text:find('adds "regain" effect', 1, true) then add('regain', 1); end
     if stats.regen == nil and text:find('adds "regen" effect', 1, true) then add('regen', 1); end
-    for _, k in ipairs({ 'sublimation', 'berserk', 'warcry', 'meditate', 'boost' }) do
+    for _, k in ipairs({ 'sublimation', 'berserk', 'warcry', 'aggressor', 'meditate', 'boost' }) do
         if stats[k] == nil and (text:find('enhances "' .. k .. '" effect', 1, true) or text:find('augments "' .. k .. '"', 1, true)) then
             add(k, 1);
         end
@@ -536,7 +536,7 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Job ability effects ("Enhances Berserk") are often scripted on the server rather than stored as a stat,
 -- so for these the description is still read when the server data has nothing.
-local SCRIPTED = { 'berserk', 'warcry', 'meditate', 'boost', 'sublimation', 'roll', 'rolldur', 'rolldelay', 'rollaoe', 'regain' };
+local SCRIPTED = { 'berserk', 'warcry', 'aggressor', 'meditate', 'boost', 'sublimation', 'roll', 'rolldur', 'rolldelay', 'rollaoe', 'regain' };
 
 -- Base stats for an item: overrides > server stats (server_stats.lua) > parsed description,
 -- then stat_fix / stat_remove from data.lua
@@ -4855,7 +4855,7 @@ local CATEGORY_OF = {
     Precast = 'Precast', Precast_Cure = 'Precast', Precast_Song = 'Precast',
     TH = 'Abilities', Waltz = 'Abilities', Preshot = 'Abilities', Midshot = 'Abilities', QuickDraw = 'Abilities',
     PhantomRoll = 'Abilities', BP_Delay = 'Abilities', BloodPact = 'Abilities',
-    Meditate = 'Abilities', Berserk = 'Abilities', Warcry = 'Abilities', Sublimation = 'Abilities', SP = 'Abilities',
+    Meditate = 'Abilities', Berserk = 'Abilities', Warcry = 'Abilities', Aggressor = 'Abilities', Sublimation = 'Abilities', SP = 'Abilities',
     Counterstance = 'Abilities', Chakra = 'Abilities', Boost = 'Abilities', Focus = 'Abilities',
     PetTank = 'Abilities', PetRanged = 'Abilities', Attachments = 'Abilities',
     DWPAIR = 'Melee', Charm = 'Abilities', Reward = 'Abilities', CallBeast = 'Abilities', Ready = 'Abilities',
