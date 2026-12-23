@@ -1615,7 +1615,7 @@ return {
         { id = 182, name = 'Full Swing', skill = 12, jobs = { 'WAR', 'MNK', 'WHM', 'BLM', 'PLD', 'BRD', 'DRG', 'SMN', 'SCH', 'GEO' }, kind = 'physical', hits = 1, mods = { str = 0.50 } },
         { id = 183, name = 'Spirit Taker', skill = 12, jobs = { 'WAR', 'MNK', 'WHM', 'BLM', 'PLD', 'BRD', 'DRG', 'SMN', 'SCH', 'GEO' }, kind = 'physical', hits = 1, mods = { int = 0.50, mnd = 0.50 } },
         { id = 184, name = 'Retribution', skill = 12, jobs = { 'WAR', 'MNK', 'WHM', 'BLM', 'PLD', 'BRD', 'DRG', 'SMN', 'SCH', 'GEO' }, kind = 'physical', hits = 1, mods = { str = 0.90, mnd = 0.90 } },
-        { id = 189, name = 'Cataclysm', skill = 12, jobs = { 'MNK', 'PLD', 'SMN', 'GEO' }, kind = 'magical', hits = 1, mods = { str = 0.30, mnd = 0.30 } },
+        { id = 189, name = 'Cataclysm', skill = 12, jobs = { 'WAR', 'MNK', 'PLD', 'SMN', 'GEO' }, kind = 'magical', hits = 1, mods = { str = 0.30, mnd = 0.30 } },
         { id = 191, name = 'Shattersoul', skill = 12, jobs = { 'WAR', 'MNK', 'WHM', 'BLM', 'PLD', 'BRD', 'DRG', 'SMN', 'SCH', 'GEO' }, kind = 'physical', hits = 3, mods = { int = 0.95 } },
 
         -- Archery
