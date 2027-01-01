@@ -948,6 +948,23 @@ function actions.set_removed(abbr, id)
     return false;
 end
 
+-- Weapon sets this export has (data.weapon_locks with weapons picked): { {set, command, name} ... }
+function actions.wlocks(have)
+    local out = {};
+    for _, w in ipairs(data.weapon_locks or {}) do if have[w[1]] then table.insert(out, w); end end
+    return out;
+end
+-- The weapon sets as Lua literals for GearSwap / LuAshitacast: command -> set, set -> name, and the /weapons order
+function actions.wlock_literals(have)
+    local c, l, o = {}, {}, {};
+    for _, w in ipairs(actions.wlocks(have)) do
+        table.insert(c, string.format('%s = %q', w[2], w[1]));
+        table.insert(l, string.format('%s = %q', w[1], w[3]));
+        table.insert(o, string.format('%q', w[1]));
+    end
+    return '{ ' .. table.concat(c, ', ') .. ' }', '{ ' .. table.concat(l, ', ') .. ' }', '{ ' .. table.concat(o, ', ') .. ' }';
+end
+
 -- Slash commands a gear-swap export answers (/pdt, /mdt, /hybrid, /idle...), as a Lua table literal
 function actions.slash_cmds(have)
     local c = { 'idle' };
@@ -963,6 +980,9 @@ function actions.slash_cmds(have)
     if have.Regain then table.insert(c, 'regain'); table.insert(c, 'reg'); end   -- (/reg = the short /regain)
     if have.Learn then table.insert(c, 'learn'); end                  -- (BLU: the AF hands while learning)
     if have.DW then table.insert(c, have.__lockcmd or 'dw'); end
+    local wl = actions.wlocks(have);
+    for _, w in ipairs(wl) do table.insert(c, w[2]); end
+    if #wl > 0 then table.insert(c, 'weapons'); end
     if have.Leveling then table.insert(c, 'leveling'); end
     if have.PetRanged and have.PetTank then table.insert(c, 'petranged'); end
     if have.__jugs then table.insert(c, 'jug'); table.insert(c, 'loyaljug'); end
@@ -1080,7 +1100,7 @@ local function build_sets(job_id)
                     weapons = (def.weapons and wjob) or def.always_weapons or in_wset or false, range = range_for(def.kind or 'other', id, def.range),
                     fixed = def.fixed or (def.fixed_by_job and def.fixed_by_job[abbr]), fallback = def.fallback, buff = def.buff, engaged_buff = def.engaged_buff, buff_any = def.buff_any, ws_only = def.ws_only,
                     info = def.info, obi = def.obi, instrument = def.instrument,
-                    keeps_ammo = def.keeps_ammo, mp_sub = def.mp_sub, avatars = def.avatars,
+                    keeps_ammo = def.keeps_ammo, mp_sub = def.mp_sub, avatars = def.avatars, wlock = def.wlock,
                 };
                 local pref = {};
                 if in_wset then pref.main, pref.sub = true, true; end          -- melee weapons only from your list
@@ -1482,7 +1502,7 @@ function actions.opt0(job_id, desc, pins, pool)
         pins = p2;
     end
     if not pure and desc.crafting then pool = actions.craft_pool(); end
-    if not pure and not desc.lockstyle and not desc.crafting and not desc.dwpair and desc.id ~= 'DW' and not actions.weapon_swap(JOBS[job_id]) then
+    if not pure and not desc.lockstyle and not desc.crafting and not desc.dwpair and desc.id ~= 'DW' and not desc.wlock and not actions.weapon_swap(JOBS[job_id]) then
         local p2 = {};                                   -- (a copy: the saved picks stay as they are)
         for k, v in pairs(pins) do p2[k] = v; end
         p2.main, p2.sub = false, false;                  -- "Swap weapons" off: this job's sets leave Main / Sub alone
@@ -2153,11 +2173,21 @@ local function equip_set(name)
         if actions.wsplit and actions.wsplit[name] then
             -- /dw ON: the dual-wield weapons stay, whatever the set; otherwise the set's own weapons
             local i2 = ind;
+            local lk = false;                                    -- (a weapon set (/greataxe...) on: its weapons stay)
+            for _, w in ipairs(actions.wlk or {}) do
+                local tg = lk and 'elseif' or 'if';
+                table.insert(out, string.format('%s<%s advanced="$WSet=%s"><equip set="%s" /></%s>', ind, tg, w[1], w[1], tg));
+                lk = true;
+            end
             if actions.wdw then
-                table.insert(out, string.format('%s<if advanced="$DW=on"><equip set="DW" /></if>', ind));
+                local tg = lk and 'elseif' or 'if';
+                table.insert(out, string.format('%s<%s advanced="$DW=on"><equip set="DW" /></%s>', ind, tg, tg));
                 if actions.wdw_auto then
                     table.insert(out, string.format('%s<elseif advanced="$DW=auto" p_subjob="NIN|DNC"><equip set="DW" /></elseif>', ind));
                 end
+                lk = true;
+            end
+            if lk then
                 table.insert(out, ind .. '<else>');
                 i2 = ind .. '    ';
             end
@@ -2168,7 +2198,7 @@ local function equip_set(name)
             else
                 table.insert(out, string.format('%s<equip set="%s_Weapons" />', i2, xml_escape(name)));
             end
-            if actions.wdw then table.insert(out, ind .. '</else>'); end
+            if lk then table.insert(out, ind .. '</else>'); end
         end
         -- Level 30 and below (natural or level sync): your leveling gear on top of this set too
         if actions.wlevel and name ~= 'Leveling' then
@@ -2502,6 +2532,8 @@ local function build_full_xml(job_id)
     actions.wlv = {};                                     -- level sync sets: set name -> { need, list }
     actions.wpair = nil;
     actions.wdw = have.DW and true or nil;                -- /dw locks the weapons: set weapons only while it's off
+    actions.wlk = actions.wlocks(have);                   -- weapon sets (/greataxe...): the same, while one is on
+    if #actions.wlk == 0 then actions.wlk = nil; end
     actions.wdw_auto = (have.DW and have.__lockcmd == 'dw') and true or nil;   -- (DW var 'auto': on with /NIN or /DNC)
     actions.wlevel = have.Leveling and true or nil;       -- level 30 and below: the Leveling set on top of every set
     local mage = in_list(data.weapon_jobs, abbr);
@@ -2517,7 +2549,7 @@ local function build_full_xml(job_id)
         add(string.format('        <!-- %s -->', xml_escape(b.desc.label)));
         local a = b.assign;
         -- Set weapons give way to the /NIN /DNC pair only when you picked one; with nothing picked, sets swap weapons as usual
-        if ((s.weapon_mode == 1 and pair) or actions.wdw) and b.desc.id ~= 'DW' and (a.main or a.sub) then
+        if ((s.weapon_mode == 1 and pair) or actions.wdw or actions.wlk) and b.desc.id ~= 'DW' and not b.desc.wlock and (a.main or a.sub) then
             local rest, wpn = {}, {};
             for k, v in pairs(a) do
                 if k == 'main' or k == 'sub' then wpn[k] = v; else rest[k] = v; end
@@ -2547,6 +2579,7 @@ local function build_full_xml(job_id)
     if have.Refresh then add('        <var name="Refresh">off</var>'); end
     if have.Learn then add('        <var name="Learn">off</var>'); end
     if have.DW then add('        <var name="DW">' .. ((have.__lockcmd == 'dw') and 'auto' or 'off') .. '</var>'); end   -- (auto: on with /NIN or /DNC)
+    if #actions.wlocks(have) > 0 then add('        <var name="WSet">none</var>'); end   -- (the weapon set that is on)
     if have.Leveling then add('        <var name="Leveling">on</var>'); end
     if #jugs > 0 then
         add('        <var name="Jug">' .. actions.jug_idx('cb', jugs) .. '</var>');
@@ -2583,10 +2616,35 @@ local function build_full_xml(job_id)
         add('        <cmd input="/dw">');
         add('            <if advanced="$DW=on"><setvar name="DW" value="off" /><addtochat color="167">Locked weapons: OFF</addtochat></if>');
         add('            <elseif advanced="$DW=auto" p_subjob="NIN|DNC"><setvar name="DW" value="off" /><addtochat color="167">Locked weapons: OFF</addtochat></elseif>');
-        add('            <else><setvar name="DW" value="on" /><addtochat color="158">Locked weapons: ON</addtochat></else>');
+        add('            <else><setvar name="DW" value="on" />' .. ((#actions.wlocks(have) > 0) and '<setvar name="WSet" value="none" />' or '')
+            .. '<addtochat color="158">Locked weapons: ON</addtochat></else>');
         add('            <doidlegear />');
         add('        </cmd>');
     elseif have.DW then toggle('/' .. (have.__lockcmd or 'dw'), 'DW', 'on', 'Locked weapons'); end
+    -- Weapon sets: /greataxe, /greatsword... put that set's weapons on and keep them; again = weapons free. /weapons: the next one
+    local wl = actions.wlocks(have);
+    for _, w in ipairs(wl) do
+        add('        <cmd input="/' .. w[2] .. '">');
+        add(string.format('            <if advanced="$WSet=%s"><setvar name="WSet" value="none" /><addtochat color="167">Weapons: %s OFF</addtochat></if>', w[1], xml_escape(w[3])));
+        add(string.format('            <else><setvar name="WSet" value="%s" /><addtochat color="158">Weapons: %s</addtochat></else>', w[1], xml_escape(w[3])));
+        add('            <doidlegear />');
+        add('        </cmd>');
+    end
+    if #wl > 0 then
+        add('        <cmd input="/weapons">');
+        for i, w in ipairs(wl) do
+            local nx = wl[i + 1];
+            local tg = (i == 1) and 'if' or 'elseif';
+            if nx then
+                add(string.format('            <%s advanced="$WSet=%s"><setvar name="WSet" value="%s" /><addtochat color="158">Weapons: %s</addtochat></%s>', tg, w[1], nx[1], xml_escape(nx[3]), tg));
+            else
+                add(string.format('            <%s advanced="$WSet=%s"><setvar name="WSet" value="none" /><addtochat color="167">Weapons: free</addtochat></%s>', tg, w[1], tg));
+            end
+        end
+        add(string.format('            <else><setvar name="WSet" value="%s" /><addtochat color="158">Weapons: %s</addtochat></else>', wl[1][1], xml_escape(wl[1][3])));
+        add('            <doidlegear />');
+        add('        </cmd>');
+    end
     if have.Leveling then toggle('/leveling', 'Leveling', 'on', 'Leveling gear (level 30 and below)'); end
     if have.PetRanged and have.PetTank then toggle('/petranged', 'PetRanged', 'on', 'Automaton ranged gear (off = tank gear)'); end
     -- BST /jug: the next jug pet you own for Call Beast; /loyaljug the same for Bestial Loyalty
@@ -2741,10 +2799,12 @@ local function build_full_xml(job_id)
         add('        <!-- /learn ON: your AF hands on top of whatever set is active, to learn blue magic -->');
         emit_chain(out, '        ', { { cond = 'advanced="$Learn=on"', body = equip_set('Learn') } }, nil);
     end
-    if have.DW then
-        add('        <!-- /dw ON: your dual-wield weapons on top of whatever set is active -->');
-        local dwb = { { cond = 'advanced="$DW=on"', body = equip_set('DW') } };
-        if have.__lockcmd == 'dw' then table.insert(dwb, { cond = 'advanced="$DW=auto" p_subjob="NIN|DNC"', body = equip_set('DW') }); end
+    if have.DW or actions.wlk then
+        add('        <!-- /dw ON (or a weapon set like /greataxe): those weapons on top of whatever set is active -->');
+        local dwb = {};
+        for _, w in ipairs(actions.wlk or {}) do table.insert(dwb, { cond = 'advanced="$WSet=' .. w[1] .. '"', body = equip_set(w[1]) }); end
+        if have.DW then table.insert(dwb, { cond = 'advanced="$DW=on"', body = equip_set('DW') }); end
+        if have.DW and have.__lockcmd == 'dw' then table.insert(dwb, { cond = 'advanced="$DW=auto" p_subjob="NIN|DNC"', body = equip_set('DW') }); end
         emit_chain(out, '        ', dwb, nil);
     end
     if have.Leveling then
@@ -2972,7 +3032,7 @@ local function build_full_xml(job_id)
     end
     for _, o in pairs(obis) do if not EQUIP_BAGS[o.where] then stored[o.name .. ' (' .. o.where .. ')'] = true; end end
 
-    actions.wsplit, actions.wpair, actions.wdw, actions.wdw_auto = nil, nil, nil, nil;
+    actions.wsplit, actions.wpair, actions.wdw, actions.wdw_auto, actions.wlk = nil, nil, nil, nil, nil;
     return table.concat(out, '\n') .. '\n', #built, stored;
 end
 
@@ -3305,6 +3365,11 @@ local function build_gearswap(job_id)
     add('    -- Toggles you can type as /pdt, /mdt, /hybrid, /idle... (they run //gs c <name>)');
     add('    slash_cmds = ' .. actions.slash_cmds(have));
     add("    Mode, MB, TH, Moving, RefreshOn, DWOn = 'normal', false, false, false, false, false");
+    do
+        local wc, wn, wo = actions.wlock_literals(have);
+        add('    -- Weapon sets: //gs c greataxe (and the others) keeps that set\'s weapons on; again = free; //gs c weapons = the next one');
+        add('    WLock, wset_cmd, wset_name, wset_order = nil, ' .. wc .. ', ' .. wn .. ', ' .. wo);
+    end
     if have.DW and have.__lockcmd == 'dw' then add("    DWOn = (player.sub_job == 'NIN' or player.sub_job == 'DNC')   -- /NIN or /DNC: /dw on by itself"); end
     add("    RegainOn = false");
     add("    LearnOn = false       -- BLU: //gs c learn wears your AF hands on top, to learn blue magic");
@@ -3361,8 +3426,9 @@ local function eq(name)
     local set = sets[name]
     if not set then return false end
     set = keep_filter(set)
-    -- /dw ON: the dual-wield weapons stay locked, no set changes main / sub
-    if DWOn and name ~= 'DW' then
+    -- /dw ON (or a weapon set like /greataxe): those weapons stay locked, no other set changes main / sub
+    local lock = WLock or (DWOn and 'DW')
+    if lock and name ~= lock then
         local copy = {}
         for k, v in pairs(set) do if k ~= 'main' and k ~= 'sub' then copy[k] = v end end
         equip(copy)
@@ -3473,7 +3539,7 @@ function idle_gear()
     end
     if RegainOn then eq('Regain') end                 -- /regain: the Regain set on top (idle or engaged)
     if LearnOn then eq('Learn') end                   -- /learn: BLU's AF hands on top (to learn blue magic)
-    if DWOn then eq('DW') end
+    if WLock then eq(WLock) elseif DWOn then eq('DW') end
     -- Level 30 and below (natural or level sync): your leveling gear on top
     if LevelingOn and sets.Leveling and (player.main_job_level or 99) <= 30 then eq('Leveling') end
     -- /NIN or /DNC: your weapon pair stays on (no TP lost to weapon swaps)
@@ -3744,7 +3810,17 @@ function self_command(command)
         return
     elseif c == 'dw' or c == 'tp' then
         DWOn = not DWOn
+        if DWOn then WLock = nil end
         add_to_chat(158, 'Locked weapons: ' .. (DWOn and 'ON' or 'OFF'))
+    elseif wset_cmd and wset_cmd[c] then
+        local id = wset_cmd[c]
+        if WLock == id then WLock = nil; add_to_chat(167, 'Weapons: ' .. wset_name[id] .. ' OFF')
+        else WLock = id; DWOn = false; add_to_chat(158, 'Weapons: ' .. wset_name[id]) end
+    elseif c == 'weapons' and wset_order and #wset_order > 0 then
+        local nxt = wset_order[1]
+        for i, id in ipairs(wset_order) do if id == WLock then nxt = wset_order[i + 1] end end
+        WLock = nxt
+        if WLock then DWOn = false; add_to_chat(158, 'Weapons: ' .. wset_name[WLock]) else add_to_chat(167, 'Weapons: free') end
     elseif c == 'leveling' then
         LevelingOn = not LevelingOn
         add_to_chat(158, 'Leveling gear (level 30 and below): ' .. (LevelingOn and 'ON' or 'OFF'))
@@ -3981,6 +4057,11 @@ local function build_lac(job_id)
     add('-- BST: your jug pets; /jug picks the one Call Beast puts on, /loyaljug the one for Bestial Loyalty');
     add('local jugs, JugIdx, LoyalIdx = ' .. actions.jug_literal(jugs) .. ', ' .. actions.jug_idx('cb', jugs) .. ', ' .. actions.jug_idx('bl', jugs) .. ';');
     add('local JugSkip = ' .. actions.jug_skip_literal() .. ';   -- (Call Beast never uses these: Bestial Loyalty keeps the jug)');
+    do
+        local wc, wn, wo = actions.wlock_literals(have);
+        add('-- Weapon sets: /greataxe (and the others) keeps that set\'s weapons on; again = free; /weapons = the next one');
+        add('local WLock, wset_cmd, wset_name, wset_order = nil, ' .. wc .. ', ' .. wn .. ', ' .. wo .. ';');
+    end
     add([[
 local Mode, MB, TH, RefreshOn, DWOn = 'normal', false, false, false, false;
 local RegainOn = false;
@@ -4027,8 +4108,9 @@ local function eq(name)
     local set = sets[name];
     if set == nil then return false; end
     set = keep_filter(set);
-    -- /dw ON: the dual-wield weapons stay locked, no set changes Main / Sub
-    if DWOn and name ~= 'DW' then
+    -- /dw ON (or a weapon set like /greataxe): those weapons stay locked, no other set changes Main / Sub
+    local lock = WLock or (DWOn and 'DW');
+    if lock and name ~= lock then
         local copy = {};
         for k, v in pairs(set) do if k ~= 'Main' and k ~= 'Sub' then copy[k] = v; end end
         gFunc.EquipSet(copy);
@@ -4246,7 +4328,17 @@ profile.HandleCommand = function(args)
         gFunc.Message('Bestial Loyalty jug: ' .. jugs[LoyalIdx]);
     elseif c == 'dw' or c == 'tp' then
         DWOn = not DWOn;
+        if DWOn then WLock = nil; end
         gFunc.Message('Locked weapons: ' .. (DWOn and 'ON' or 'OFF'));
+    elseif wset_cmd[c] then
+        local id = wset_cmd[c];
+        if WLock == id then WLock = nil; gFunc.Message('Weapons: ' .. wset_name[id] .. ' OFF');
+        else WLock = id; DWOn = false; gFunc.Message('Weapons: ' .. wset_name[id]); end
+    elseif c == 'weapons' and #wset_order > 0 then
+        local nxt = wset_order[1];
+        for i, id in ipairs(wset_order) do if id == WLock then nxt = wset_order[i + 1]; end end
+        WLock = nxt;
+        if WLock then DWOn = false; gFunc.Message('Weapons: ' .. wset_name[WLock]); else gFunc.Message('Weapons: free'); end
     elseif c == 'leveling' then
         LevelingOn = not LevelingOn;
         gFunc.Message('Leveling gear (level 30 and below): ' .. (LevelingOn and 'ON' or 'OFF'));
@@ -4313,7 +4405,7 @@ profile.HandleDefault = function()
     end
     if RegainOn then eq('Regain'); end               -- /regain: the Regain set on top (idle or engaged)
     if LearnOn then eq('Learn'); end                 -- /learn: BLU's AF hands on top (to learn blue magic)
-    if DWOn then eq('DW'); end
+    if WLock then eq(WLock); elseif DWOn then eq('DW'); end
     -- Level 30 and below (natural or level sync): your leveling gear on top
     if LevelingOn and sets['Leveling'] then
         local pl = gData.GetPlayer();
@@ -5006,7 +5098,7 @@ local CATEGORY_OF = {
     Ready_Magic = 'Abilities', SicReady = 'Abilities', Tame = 'Abilities', Idle_Pet = 'Defense & Idle', SIR = 'Precast',
     Evasion = 'Defense & Idle', HPMax = 'Abilities', Maneuver = 'Abilities', Repair = 'Abilities', Maintenance = 'Abilities',
     Preshot_Gun = 'Abilities', Midshot_Gun = 'Abilities', Refresh = 'Defense & Idle', Idle_Luopan = 'Defense & Idle',
-    MightyStrikes = 'Abilities', DW = 'Defense & Idle',
+    MightyStrikes = 'Abilities', DW = 'Defense & Idle', GreatAxe = 'Melee', GreatSword = 'Melee', DWSword = 'Melee', DWAxe = 'Melee', Staff = 'Melee',
     Jump = 'Abilities', HighJump = 'Abilities', Angon = 'Abilities', AncientCircle = 'Abilities', SpiritLink = 'Abilities', DragonBreaker = 'Abilities',
     Breath = 'Abilities', BreathPotency = 'Abilities', DesertBoots = 'Defense & Idle',
     PhalanxRcv = 'Abilities', Sentinel = 'Abilities', ShieldBash = 'Abilities', Rampart = 'Abilities', Cover = 'Abilities',

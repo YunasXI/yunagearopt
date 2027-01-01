@@ -117,6 +117,7 @@ Every export also has a **`/warp`** command (XML and LAC call `/ygo warp`, so ke
 - **Jailer torques** (Love, Prudence, Justice, Hope, Fortitude, Temp., Faith) are scored with their weapon skill bonuses
   for the weapon types your job uses.
 - **BLU / WAR dual-wield weapons**: type **`/dw`** to toggle your dual-wield weapons on top of whatever set is active
+- **WAR weapon sets**: pick the weapons in the *Great axe / Great sword / Dual wield swords / Dual wield axes / Staff* sets (Melee). In game **`/greataxe`**, **`/greatsword`**, **`/dwsword`**, **`/dwaxe`**, **`/staff`** put those weapons on and keep them through every set; the same command again frees them, **`/weapons`** goes to the next one. Sets you leave empty are not exported
   (BLU: Undulant Black + Blurred Rod +1, WAR: Brilliance + Blurred Rod +1). Type it again to switch back.
   GearSwap also accepts `//gs c dw`, LAC `/lac fwd dw`.
 - **PUP**: automaton Tank and Ranged sets, Pummel (Stringing Pummel), TP, and the attachment list.

@@ -892,6 +892,11 @@ return {
         Apex     = { head = 'Apex Hatsuburi',  body = 'Apex Togi',       hands = 'Apex Kote',
                      legs = 'Apex Haidate',    feet = 'Apex Sune-Ate' },
     },
+    -- Weapon sets with their own command, in /weapons order: { set, command, name in chat }
+    weapon_locks = {
+        { 'GreatAxe', 'greataxe', 'Great axe' }, { 'GreatSword', 'greatsword', 'Great sword' },
+        { 'DWSword', 'dwsword', 'Dual wield swords' }, { 'DWAxe', 'dwaxe', 'Dual wield axes' }, { 'Staff', 'staff', 'Staff' },
+    },
     -- BST: precious jugs Call Beast never uses (it would use them up). Bestial Loyalty can (it keeps the jug).
     jug_exclude = { 'Sun Water', 'Fun Dip' },
     -- BST: every CatsEyeXI jug up to level 75 { item, level, pet } (checked on the CatsEyeXI item list 2026-12-29)
@@ -1353,6 +1358,13 @@ return {
         -- /dw toggle: the two weapons YOU pick (arrows on the Main / Sub cards). While /dw is ON they're worn and no other
         -- set changes main / sub; nothing is ever auto-picked, so with nothing picked there is no /dw.
         DW = { label = 'Dual wield weapons (/dw toggle)', weights = {}, always_weapons = true, fixed = {} },
+        -- Weapon sets (data.weapon_locks): the weapons YOU pick, locked on with their own command (like /dw). Typing it
+        -- again frees the weapons; /weapons goes through them. Nothing is auto-picked: an empty one isn't exported.
+        GreatAxe   = { label = 'Great axe weapons (/greataxe)', weights = {}, always_weapons = true, fixed = {}, wlock = true },
+        GreatSword = { label = 'Great sword weapons (/greatsword)', weights = {}, always_weapons = true, fixed = {}, wlock = true },
+        DWSword    = { label = 'Dual wield swords (/dwsword)', weights = {}, always_weapons = true, fixed = {}, wlock = true },
+        DWAxe      = { label = 'Dual wield axes (/dwaxe)', weights = {}, always_weapons = true, fixed = {}, wlock = true },
+        Staff      = { label = 'Staff weapons (/staff)', weights = {}, always_weapons = true, fixed = {}, wlock = true },
         -- PLD spells and abilities (sets from a PLD LuAshitacast profile)
         SIR        = { label = 'Spell interruption (midcast base)', weights = { sird = 6, hp = 0.05, dt = -3, pdt = -3, mdt = -2, enmity = 1 } },
         Phalanx    = { label = 'Phalanx (your own cast)', weapons = true, weights = { phalanx = 10, phalanxrcv = 10, enhancing = 1.5, sird = 1 } },
@@ -1370,7 +1382,7 @@ return {
     },
 
     jobs = {
-        WAR = { 'TP', 'TP_Hybrid', 'WS', 'Idle', 'PDT', 'MDT', 'Enmity', 'Movement', 'DW', 'Tomahawk', 'Berserk', 'Warcry', 'Aggressor', 'Meditate', 'MightyStrikes', 'SP' },
+        WAR = { 'TP', 'TP_Hybrid', 'WS', 'Idle', 'PDT', 'MDT', 'Enmity', 'Movement', 'DW', 'GreatAxe', 'GreatSword', 'DWSword', 'DWAxe', 'Staff', 'Tomahawk', 'Berserk', 'Warcry', 'Aggressor', 'Meditate', 'MightyStrikes', 'SP' },
         MNK = { 'TP_MNK', 'TP_Hybrid', 'WS', 'Idle', 'Regain', 'PDT', 'MDT', 'Waltz', 'Movement', 'Berserk', 'Warcry', 'SP', 'Counterstance', 'Chakra', 'ChiBlast', 'Boost', 'Focus', 'Meditate' },
         WHM = { 'Idle', 'Resting', 'Precast', 'Precast_Cure', 'Cure', 'Healing', 'NaSpells', 'Enhancing', 'Stoneskin', 'Enfeebling_MND', 'Divine', 'PDT', 'MDT', 'TP', 'WS', 'Sublimation', 'HPMax', 'SP', 'Movement', 'Berserk', 'Warcry', 'Meditate' },
         BLM = { 'Idle', 'Resting', 'Precast', 'Nuke', 'Nuke_MB', 'MagicAcc', 'Dark', 'DrainAspir', 'Enfeebling_INT', 'Enhancing', 'Stoneskin', 'PDT', 'MDT', 'SP', 'Movement', 'Berserk', 'Warcry', 'Meditate' },
